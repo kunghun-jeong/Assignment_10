@@ -1,60 +1,30 @@
+import json
 from typing import List
 
 def path_to_file_list(path: str) -> List[str]:
     """Reads a file and returns a list of lines in the file"""
- with open(path, "r", encoding="utf-8") as f:
-        return f.read().splitlines()
+    with open(path, "r", encoding="utf-8") as f:
+        # 개행 제거, 뒤쪽 공백 제거
+        return [line.rstrip("\n") for line in f]
 
-def train_file_list_to_json(english_file_list: List[str], german_file_list: List[str]) -> List[str]:
-    """Converts two lists of file paths into a list of json strings"""
-    # Preprocess unwanted characters
-    def process_file(file):
-        if '\\' in file:
-            file = file.replace('\\', '\\\\')
-        if '/' or '"' in file:
-            file = file.replace('/', '\\/')
-            file = file.replace('"', '\\"')
-        return file
+def train_file_list_to_json(en_lines: List[str], de_lines: List[str]) -> List[str]:
+    """Pair English/German lines and return JSON-lines as strings"""
+    out: List[str] = []
+    for en, de in zip(en_lines, de_lines):  # 영어, 독일어 순서 유지
+        if not en or not de:
+            continue
+        obj = {"English": en, "German": de}
+        out.append(json.dumps(obj, ensure_ascii=False))
+    return out
 
-    # Template for json file
-    template_start = '{\"English\":\"'
-    template_mid = '\",\"German\":\"'
-    template_end = '\"}'
+def write_file_list(path: str, lines: List[str]) -> None:
+    """Write each JSON string as one line"""
+    with open(path, "w", encoding="utf-8") as f:
+        for line in lines:
+            f.write(line + "\n")
 
-<<<<<<< HEAD
-    # Can this be working?
-    processed_file_list = []
-    for english_file, german_file in zip(english_file_list, german_file_list):
-        english_file = process_file(english_file)
-        english_file = process_file(german_file)
-
-        processed_file_list.append(template_end + english_file + template_mid + german_file + template_start)
-    return processed_file_list
-
-=======
-    processed_file_list = []
-    for english_file, german_file in zip(english_file_list, german_file_list):
-        english_file = process_file(english_file)
-        german_file = process_file(german_file)
-
-        processed_file_list.append(template_start + english_file + template_mid + german_file + template_end)
-    return processed_file_list
->>>>>>> train_file_list_to_json
-
-def write_file_list(file_list: List[str], path: str) -> None:
-    """Writes a list of strings to a file, each string on a new line"""
-    with open(path, 'w') as f:
-        for file in file_list:
-            f.write(file + '\n')
-            
 if __name__ == "__main__":
-    path = './'
-    german_path = './german.txt'
-    english_path = './english.txt'
-
-    english_file_list = path_to_file_list(english_path)
-    german_file_list = path_to_file_list(german_path)
-
-    processed_file_list = train_file_list_to_json(english_file_list, german_file_list)
-
-    write_file_list(processed_file_list, path+'concated.json')
+    en = path_to_file_list("english.txt")
+    de = path_to_file_list("german.txt")
+    records = train_file_list_to_json(en, de)
+    write_file_list("concated.json", records)
